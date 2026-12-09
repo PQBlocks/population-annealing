@@ -94,6 +94,43 @@ best_state, best_energy, free_energy = solve_ising(
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart TD
+    API["solve_ising / population_annealing -> PopulationAnnealingSampler"] --> VAL["_validate_parameters + _validate_ising_model (N >= 2, symmetry, finite)"]
+    VAL --> DISP{"pa_numba_kernel importable?"}
+    DISP -->|"Yes"| NUMBA["pa_numba_kernel.population_annealing_numba -> _pa_kernel (Xorshift32)"]
+    DISP -->|"No"| REF["population_annealing_reference (pure NumPy fallback)"]
+    NUMBA --> STEP["Temperature step k: weights exp(-delta_beta * (E - E_min)) + ln_Q"]
+    REF --> STEP
+    STEP --> RESAMP["Residual resampling (allocated_copies + residual_draws) to num_replicas"]
+    RESAMP --> MC["num_sweeps Metropolis-Hastings sweeps per replica"]
+    MC --> OUT["Return (best_state, best_energy, final_free_energy)"]
+```
+
+```mermaid
+sequenceDiagram
+    participant Caller as "Caller (solve_ising / Sampler)"
+    participant Sampler as "PopulationAnnealingSampler"
+    participant Kernel as "pa_numba_kernel._pa_kernel"
+
+    Caller->>Sampler: sample(h, J, seed)
+    Sampler->>Sampler: _validate_ising_model(h, J)
+    Sampler->>Kernel: population_annealing_numba(h, J, num_replicas, num_sweeps, beta_schedule, seed)
+    Kernel->>Kernel: initialize num_replicas random spin states at beta_0 = 0.0
+    loop each step in beta_schedule
+        Kernel->>Kernel: compute E - E_min, Boltzmann weights, ln_Q, residual resampling
+        loop sweep in range(num_sweeps)
+            Kernel->>Kernel: Metropolis spin-flip updates via _calculate_delta_energy_numba
+        end
+    end
+    Kernel-->>Sampler: best_state, best_energy, final_free_energy
+    Sampler-->>Caller: best_state, best_energy, final_free_energy
+```
+
+---
+
 ## Documentation
 
 - [BENCHMARKS.md](BENCHMARKS.md) — Empirical performance comparisons, TTS evaluations, and winning/losing cases
