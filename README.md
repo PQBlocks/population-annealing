@@ -1,5 +1,8 @@
 # pqblocks-population-anneal
 
+[![PyPI version](https://img.shields.io/pypi/v/pqblocks-population-anneal.svg)](https://pypi.org/project/pqblocks-population-anneal/)
+[![Docs](https://img.shields.io/badge/docs-pqblocks.github.io-059669.svg)](https://pqblocks.github.io/packages/population-anneal/)
+
 > Quantum-inspired Population Annealing Monte Carlo heuristic solver for Ising and QUBO combinatorial optimization.
 
 ---
@@ -34,6 +37,8 @@ This mechanism allows the population to overcome deep local energy barriers and 
 ```bash
 pip install pqblocks-population-anneal
 ```
+
+Package & documentation: [PyPI (`pqblocks-population-anneal`)](https://pypi.org/project/pqblocks-population-anneal/) · [PQBlocks Docs](https://pqblocks.github.io/packages/population-anneal/)
 
 ---
 
